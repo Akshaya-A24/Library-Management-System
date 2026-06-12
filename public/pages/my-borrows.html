@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Borrows — LibraryApp</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav class="navbar">
+  <a href="/pages/index.html" class="nav-brand">📚 Library<span>App</span></a>
+  <div class="nav-links">
+    <a href="/pages/catalogue.html">Catalogue</a>
+    <a href="/pages/dashboard.html">Dashboard</a>
+    <a href="#" class="nav-btn btn" onclick="logout();return false;">Logout</a>
+  </div>
+</nav>
+
+<div class="dashboard-layout">
+  <aside class="sidebar">
+    <nav class="sidebar-nav">
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">Menu</div>
+        <a href="/pages/dashboard.html" class="sidebar-link">🏠 Dashboard</a>
+        <a href="/pages/catalogue.html" class="sidebar-link">📚 Browse Books</a>
+        <a href="/pages/my-borrows.html" class="sidebar-link active">📖 My Borrows</a>
+        <a href="/pages/wishlist.html" class="sidebar-link">❤️ My Wishlist</a>
+        <a href="/pages/my-borrows.html?tab=fines" class="sidebar-link">💸 My Fines</a>
+        <a href="/pages/my-borrows.html?tab=reservations" class="sidebar-link">📅 Reservations</a>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">Account</div>
+        <a href="#" class="sidebar-link" onclick="logout();return false;">🚪 Logout</a>
+      </div>
+    </nav>
+  </aside>
+
+  <main class="main-content">
+    <div class="page-header">
+      <h1>My Library Activity</h1>
+      <p>Track your borrow history, fines, reservations and reviews.</p>
+    </div>
+
+    <!-- Tabs -->
+    <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1.5rem;border-bottom:2px solid var(--border);padding-bottom:.75rem;">
+      <button class="tab-btn active" onclick="switchTab('borrows',this)">📖 Borrow History</button>
+      <button class="tab-btn" onclick="switchTab('fines',this)">💸 Fines</button>
+      <button class="tab-btn" onclick="switchTab('reservations',this)">📅 Reservations</button>
+      <button class="tab-btn" onclick="switchTab('reviews',this)">⭐ My Reviews</button>
+    </div>
+
+    <!-- Borrows Tab -->
+    <div id="tab-borrows">
+      <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem;">
+        <button class="filter-tab active" onclick="filterBorrows('all',this)">All</button>
+        <button class="filter-tab" onclick="filterBorrows('active',this)">Active</button>
+        <button class="filter-tab" onclick="filterBorrows('overdue',this)">Overdue</button>
+        <button class="filter-tab" onclick="filterBorrows('returned',this)">Returned</button>
+      </div>
+      <div id="borrowsList"><div class="loading-center"><div class="spinner"></div></div></div>
+    </div>
+
+    <!-- Fines Tab -->
+    <div id="tab-fines" class="hidden">
+      <div class="card mb-3">
+        <div class="card-header"><h3>💸 Fine Summary</h3></div>
+        <div class="card-body" id="finesSummary"><div class="loading-center"><div class="spinner"></div></div></div>
+      </div>
+    </div>
+
+    <!-- Reservations Tab -->
+    <div id="tab-reservations" class="hidden">
+      <div id="reservationsList"><div class="loading-center"><div class="spinner"></div></div></div>
+    </div>
+
+    <!-- Reviews Tab -->
+    <div id="tab-reviews" class="hidden">
+      <div id="reviewSection">
+        <div class="card mb-3">
+          <div class="card-header"><h3>Write a Review</h3></div>
+          <div class="card-body">
+            <p class="text-muted mb-2" style="font-size:.87rem;">Select a book you've borrowed to leave a review.</p>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Select Book</label>
+                <select id="reviewBookSelect" class="form-control">
+                  <option value="">-- Select a book you borrowed --</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Your Rating</label>
+                <div class="star-input" id="starInput" style="display:flex;gap:.25rem;">
+                  <span class="star" data-v="1">★</span><span class="star" data-v="2">★</span>
+                  <span class="star" data-v="3">★</span><span class="star" data-v="4">★</span><span class="star" data-v="5">★</span>
+                </div>
+                <small class="text-muted" id="starLabel">Click to rate</small>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Review (optional)</label>
+              <textarea id="reviewText" class="form-control" rows="3" placeholder="Share your thoughts about this book..."></textarea>
+            </div>
+            <button class="btn btn-primary" onclick="submitReview()" id="reviewBtn">Submit Review</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<style>
+.tab-btn { padding:.45rem 1.1rem; border-radius:8px; border:1.5px solid var(--border); background:var(--surface2); color:var(--text-muted); cursor:pointer; font-size:.85rem; font-weight:700; transition:var(--transition); font-family:'Nunito Sans',sans-serif; }
+.tab-btn.active { background:var(--primary); color:#fff; border-color:var(--primary); }
+</style>
+
+<script src="/js/script.js"></script>
+<script>
+let allBorrows  = [];
+let activeFilt  = 'all';
+let selRating   = 0;
+
+async function init() {
+  await requireAuth();
+  const params = new URLSearchParams(window.location.search);
+  const tab    = params.get('tab');
+  if (tab) {
+    const btn = document.querySelector(`.tab-btn[onclick*="${tab}"]`);
+    if (btn) switchTab(tab, btn);
+  }
+  loadBorrows();
+  loadFines();
+  loadReservations();
+  loadReviewBooks();
+}
+
+function switchTab(name, btn) {
+  document.querySelectorAll('[id^="tab-"]').forEach(el => el.classList.add('hidden'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(`tab-${name}`).classList.remove('hidden');
+  btn.classList.add('active');
+}
+
+async function loadBorrows() {
+  try {
+    const data    = await apiFetch('/borrows/my');
+    allBorrows    = data.borrows || [];
+    renderBorrows();
+  } catch(e) { document.getElementById('borrowsList').innerHTML = '<p class="text-center text-muted">Failed to load.</p>'; }
+}
+
+function filterBorrows(status, btn) {
+  activeFilt = status;
+  document.querySelectorAll('#tab-borrows .filter-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderBorrows();
+}
+
+function renderBorrows() {
+  const container = document.getElementById('borrowsList');
+  const filtered  = activeFilt === 'all' ? allBorrows : allBorrows.filter(b => b.status === activeFilt);
+  if (!filtered.length) {
+    container.innerHTML = `<div class="empty-state"><div class="empty-icon">📭</div><h3>No Records Found</h3><p>${activeFilt==='all'?'You have not borrowed any books yet.':'No '+activeFilt+' borrows.'}</p></div>`;
+    return;
+  }
+  container.innerHTML = `<div class="table-wrap"><table>
+    <thead><tr><th>Book</th><th>Author</th><th>Issue Date</th><th>Due Date</th><th>Return Date</th><th>Status</th><th>Fine</th></tr></thead>
+    <tbody>${filtered.map(b => {
+      const isOverdue = b.status === 'overdue';
+      return `<tr style="${isOverdue ? 'background:#fff5f5;' : ''}">
+        <td><div style="display:flex;align-items:center;gap:.6rem;">
+          <img src="${b.cover_url||'https://via.placeholder.com/32x46/4a1c0a/fff?text=📚'}" style="width:32px;height:46px;object-fit:cover;border-radius:4px;flex-shrink:0;" onerror="this.src='https://via.placeholder.com/32x46/4a1c0a/fff?text=📚'">
+          <span style="font-weight:700;font-size:.87rem;font-family:'Lora',serif;">${b.title}</span>
+        </div></td>
+        <td style="font-size:.83rem;color:var(--text-muted);">${b.author}</td>
+        <td style="font-size:.83rem;">${formatDate(b.issue_date)}</td>
+        <td style="font-size:.83rem;font-weight:700;color:${isOverdue?'var(--danger)':'var(--text)'};">${formatDate(b.due_date)}</td>
+        <td style="font-size:.83rem;color:var(--text-muted);">${b.return_date ? formatDate(b.return_date) : '—'}</td>
+        <td>${statusBadge(b.status)}</td>
+        <td style="font-weight:700;color:${b.live_fine>0?'var(--danger)':'var(--success)'};">
+          ${b.live_fine > 0 ? formatCurrency(b.live_fine) + (b.fine_paid ? ' <span class="badge badge-success" style="font-size:.7rem;">Paid</span>' : ' <span class="badge badge-danger" style="font-size:.7rem;">Unpaid</span>') : '₹0'}
+          ${isOverdue ? `<div style="font-size:.73rem;color:var(--danger);">${b.overdue_days}d overdue</div>` : ''}
+        </td>
+      </tr>`;
+    }).join('')}</tbody></table></div>`;
+}
+
+async function loadFines() {
+  try {
+    const data = await apiFetch('/borrows/my');
+    const borrows = data.borrows || [];
+    const overdue = borrows.filter(b => b.status === 'overdue' || (b.live_fine > 0));
+    const totalFine = overdue.reduce((s,b) => s + (b.live_fine||0), 0);
+
+    document.getElementById('finesSummary').innerHTML = `
+      <div style="background:${totalFine>0?'#fee2e2':'#d1fae5'};border-radius:var(--radius);padding:1.2rem;margin-bottom:1.2rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;">
+        <div>
+          <div style="font-size:1.5rem;font-weight:800;font-family:'Lora',serif;color:${totalFine>0?'var(--danger)':'var(--success)'};">${formatCurrency(totalFine)}</div>
+          <div style="font-size:.85rem;color:${totalFine>0?'#7f1d1d':'#065f46'};">${totalFine>0?'Outstanding fine — please clear at the library counter':'No outstanding fines! ✓'}</div>
+        </div>
+        <div style="font-size:.82rem;color:var(--text-muted);">Fine rate: <strong>₹5 per overdue day</strong></div>
+      </div>
+      ${overdue.length ? `<div class="table-wrap"><table>
+        <thead><tr><th>Book</th><th>Due Date</th><th>Days Overdue</th><th>Fine Amount</th><th>Status</th></tr></thead>
+        <tbody>${overdue.map(b=>`<tr>
+          <td style="font-weight:700;font-size:.87rem;">${b.title}</td>
+          <td style="font-size:.83rem;color:var(--danger);">${formatDate(b.due_date)}</td>
+          <td style="font-weight:700;color:var(--danger);">${b.overdue_days||0} day(s)</td>
+          <td style="font-weight:800;color:var(--danger);">${formatCurrency(b.live_fine||0)}</td>
+          <td>${b.fine_paid ? '<span class="badge badge-success">Paid</span>' : '<span class="badge badge-danger">Unpaid</span>'}</td>
+        </tr>`).join('')}</tbody>
+      </table></div>` : '<p class="text-muted text-center" style="font-size:.87rem;">No fine records found.</p>'}
+      <div style="margin-top:1rem;padding:1rem;background:var(--bg);border-radius:var(--radius);font-size:.82rem;color:var(--text-muted);">
+        ℹ️ Fines are calculated automatically at ₹5 per overdue day. Please visit the library counter to pay and get your books returned.
+      </div>`;
+  } catch(e) {}
+}
+
+async function loadReservations() {
+  try {
+    const data = await apiFetch('/reserves/my');
+    const rv   = data.reservations || [];
+    const container = document.getElementById('reservationsList');
+    if (!rv.length) {
+      container.innerHTML = `<div class="empty-state"><div class="empty-icon">📅</div><h3>No Reservations</h3><p>Reserve unavailable books from the catalogue.</p><a href="/pages/catalogue.html" class="btn btn-primary mt-2">Browse Catalogue</a></div>`;
+      return;
+    }
+    container.innerHTML = rv.map(r => {
+      const canCancel = r.status === 'active';
+      const expires   = daysFromNow(r.expires_at);
+      return `<div class="card mb-2">
+        <div class="card-body" style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;">
+          <img src="${r.cover_url||'https://via.placeholder.com/50x72/4a1c0a/fff?text=📚'}" style="width:50px;height:72px;object-fit:cover;border-radius:6px;flex-shrink:0;" onerror="this.src='https://via.placeholder.com/50x72/4a1c0a/fff?text=📚'">
+          <div style="flex:1;min-width:0;">
+            <div style="font-weight:700;font-family:'Lora',serif;">${r.title}</div>
+            <div style="font-size:.82rem;color:var(--text-muted);">by ${r.author}</div>
+            <div style="font-size:.82rem;margin-top:.3rem;">
+              📅 Reserved: ${formatDate(r.reserved_at)} &nbsp;|&nbsp;
+              ⏰ Expires: <strong style="color:${expires<=1?'var(--danger)':expires<=3?'var(--warning)':'var(--text)'};">${formatDate(r.expires_at)} (${expires<=0?'Expired':expires+' day(s) left'})</strong>
+            </div>
+            <div style="font-size:.8rem;margin-top:.2rem;">📚 Copies available: <strong>${r.available_copies}</strong></div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:.4rem;align-items:flex-end;">
+            ${statusBadge(r.status)}
+            ${canCancel ? `<button class="btn btn-danger btn-sm" onclick="cancelReservation(${r.id})">Cancel</button>` : ''}
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+  } catch(e) {}
+}
+
+async function cancelReservation(id) {
+  if (!confirm('Cancel this reservation?')) return;
+  try {
+    await apiFetch(`/reserves/${id}`, { method:'DELETE' });
+    showToast('Reservation cancelled.','info');
+    loadReservations();
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+async function loadReviewBooks() {
+  try {
+    const data    = await apiFetch('/borrows/my');
+    const borrows = data.borrows || [];
+    const sel     = document.getElementById('reviewBookSelect');
+    borrows.forEach(b => {
+      const opt  = document.createElement('option');
+      opt.value  = b.book_id;
+      opt.textContent = `${b.title} (${capitalize(b.status)})`;
+      sel.appendChild(opt);
+    });
+  } catch(e) {}
+}
+
+// Star rating
+const stars = document.querySelectorAll('.star-input .star');
+const ratingLabels = ['','Poor','Fair','Good','Very Good','Excellent'];
+stars.forEach(s => {
+  s.addEventListener('click', () => {
+    selRating = parseInt(s.dataset.v);
+    highlightStars(selRating);
+    document.getElementById('starLabel').textContent = `${selRating}/5 — ${ratingLabels[selRating]}`;
+  });
+  s.addEventListener('mouseover', () => highlightStars(parseInt(s.dataset.v)));
+  s.addEventListener('mouseout',  () => highlightStars(selRating));
+});
+function highlightStars(v) { stars.forEach(s => s.classList.toggle('active', parseInt(s.dataset.v) <= v)); }
+
+async function submitReview() {
+  const book_id = document.getElementById('reviewBookSelect').value;
+  const review_text = document.getElementById('reviewText').value.trim();
+  if (!book_id)   return showToast('Please select a book.','error');
+  if (!selRating) return showToast('Please select a rating.','error');
+  const btn = document.getElementById('reviewBtn'); btn.disabled=true; btn.textContent='Submitting...';
+  try {
+    await apiFetch('/reviews', { method:'POST', body: JSON.stringify({ book_id, rating: selRating, review_text }) });
+    showToast('Review submitted! Thank you.','success');
+    document.getElementById('reviewText').value = '';
+    selRating = 0; highlightStars(0);
+    document.getElementById('starLabel').textContent = 'Click to rate';
+  } catch(e) { showToast(e.message,'error'); }
+  finally { btn.disabled=false; btn.textContent='Submit Review'; }
+}
+
+init();
+</script>
+</body>
+</html>

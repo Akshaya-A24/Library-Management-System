@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Dashboard — LibraryApp</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav class="navbar">
+  <a href="/pages/index.html" class="nav-brand">📚 Library<span>App</span></a>
+  <div class="nav-links">
+    <a href="/pages/catalogue.html">Catalogue</a>
+    <span id="navName" style="color:rgba(255,255,255,.65);font-size:.85rem;padding:.45rem;"></span>
+    <a href="#" class="nav-btn btn" onclick="logout();return false;">Logout</a>
+  </div>
+</nav>
+
+<div class="dashboard-layout">
+  <aside class="sidebar">
+    <nav class="sidebar-nav">
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">Menu</div>
+        <a href="/pages/dashboard.html" class="sidebar-link active">🏠 Dashboard</a>
+        <a href="/pages/catalogue.html" class="sidebar-link">📚 Browse Books</a>
+        <a href="/pages/my-borrows.html" class="sidebar-link">📖 My Borrows</a>
+        <a href="/pages/wishlist.html" class="sidebar-link">❤️ My Wishlist</a>
+        <a href="/pages/my-borrows.html?tab=fines" class="sidebar-link">💸 My Fines</a>
+        <a href="/pages/my-borrows.html?tab=reservations" class="sidebar-link">📅 Reservations</a>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">Account</div>
+        <a href="#profile" class="sidebar-link" onclick="showProfile()">👤 Profile</a>
+        <a href="#" class="sidebar-link" onclick="logout();return false;">🚪 Logout</a>
+      </div>
+    </nav>
+  </aside>
+
+  <main class="main-content">
+    <div class="page-header">
+      <h1>Welcome, <span id="welcomeName">Member</span> 📖</h1>
+      <p>Your personal library dashboard — track borrows, fines, and reservations.</p>
+    </div>
+
+    <!-- Fine Alert -->
+    <div id="fineAlert" class="hidden fine-alert">
+      <div>
+        <strong id="fineMsg">⚠️ You have an outstanding fine</strong>
+        <p id="fineDetail">Please clear your fines at the library counter before borrowing more books.</p>
+      </div>
+      <a href="/pages/my-borrows.html?tab=fines" class="btn btn-danger btn-sm">View Fines</a>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-icon ic-brown">📖</div><div><div class="stat-value" id="activeBorrows">—</div><div class="stat-label">Active Borrows</div></div></div>
+      <div class="stat-card"><div class="stat-icon ic-amber">⏰</div><div><div class="stat-value" id="overdueBorrows">—</div><div class="stat-label">Overdue</div></div></div>
+      <div class="stat-card"><div class="stat-icon ic-blue">📅</div><div><div class="stat-value" id="reservations">—</div><div class="stat-label">Reservations</div></div></div>
+      <div class="stat-card"><div class="stat-icon ic-red">💸</div><div><div class="stat-value" id="fineBalance">—</div><div class="stat-label">Fine Balance</div></div></div>
+      <div class="stat-card"><div class="stat-icon ic-green">✅</div><div><div class="stat-value" id="totalReturned">—</div><div class="stat-label">Books Returned</div></div></div>
+      <div class="stat-card"><div class="stat-icon ic-purple">❤️</div><div><div class="stat-value" id="wishlistCount">—</div><div class="stat-label">Wishlist</div></div></div>
+    </div>
+
+    <!-- Active Borrows -->
+    <div class="card mb-3">
+      <div class="card-header">
+        <h3>📖 Current Borrows</h3>
+        <a href="/pages/my-borrows.html" class="btn btn-secondary btn-sm">View All</a>
+      </div>
+      <div class="card-body" id="activeBorrowsList">
+        <div class="loading-center"><div class="spinner"></div></div>
+      </div>
+    </div>
+
+    <!-- Notifications -->
+    <div class="card mb-3">
+      <div class="card-header">
+        <h3>🔔 Notifications</h3>
+        <button class="btn btn-secondary btn-sm" onclick="markAllRead()">Mark All Read</button>
+      </div>
+      <div class="card-body" id="notifList">
+        <div class="loading-center"><div class="spinner"></div></div>
+      </div>
+    </div>
+
+    <!-- Profile Section -->
+    <div class="card" id="profileCard">
+      <div class="card-header"><h3>👤 My Profile</h3><button class="btn btn-primary btn-sm" onclick="toggleEdit(true)">Edit</button></div>
+      <div class="card-body" id="profileView"><div class="loading-center"><div class="spinner"></div></div></div>
+      <div class="card-body hidden" id="profileEditForm">
+        <div class="form-row">
+          <div class="form-group"><label>Full Name</label><input type="text" id="editName" class="form-control"></div>
+          <div class="form-group"><label>Phone</label><input type="text" id="editPhone" class="form-control"></div>
+        </div>
+        <div class="form-group"><label>Address</label><input type="text" id="editAddress" class="form-control"></div>
+        <div class="d-flex gap-1 mt-2">
+          <button class="btn btn-primary" onclick="saveProfile()">Save Changes</button>
+          <button class="btn btn-secondary" onclick="toggleEdit(false)">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="/js/script.js"></script>
+<script>
+let currentUser = null;
+
+async function init() {
+  currentUser = await requireAuth();
+  if (!currentUser) return;
+  if (currentUser.role === 'owner') { window.location.href = '/pages/owner-dashboard.html'; return; }
+  document.getElementById('welcomeName').textContent = currentUser.full_name.split(' ')[0];
+  document.getElementById('navName').textContent     = currentUser.full_name;
+  loadAll();
+}
+
+async function loadAll() {
+  await Promise.all([loadBorrows(), loadNotifications(), loadProfile()]);
+}
+
+async function loadBorrows() {
+  try {
+    const data    = await apiFetch('/borrows/my');
+    const borrows = data.borrows || [];
+    const active  = borrows.filter(b => ['active','overdue'].includes(b.status));
+    const overdue = borrows.filter(b => b.status === 'overdue');
+    const returned = borrows.filter(b => b.status === 'returned');
+
+    document.getElementById('activeBorrows').textContent  = active.length;
+    document.getElementById('overdueBorrows').textContent = overdue.length;
+    document.getElementById('totalReturned').textContent  = returned.length;
+
+    // Fine
+    const totalFine = active.reduce((s,b) => s + (b.live_fine||0), 0);
+    document.getElementById('fineBalance').textContent = formatCurrency(totalFine);
+    if (totalFine > 0) {
+      document.getElementById('fineAlert').classList.remove('hidden');
+      document.getElementById('fineMsg').textContent     = `⚠️ Outstanding Fine: ${formatCurrency(totalFine)}`;
+      document.getElementById('fineDetail').textContent  = `${overdue.length} overdue book(s). Fine: ₹5/day. Clear fines at the library counter.`;
+    }
+
+    // Active borrow cards
+    const container = document.getElementById('activeBorrowsList');
+    if (!active.length) {
+      container.innerHTML = `<div class="empty-state" style="padding:1.5rem;"><div class="empty-icon">📭</div><h3>No Active Borrows</h3><p>Visit the library to borrow books!</p></div>`;
+    } else {
+      container.innerHTML = active.map(b => {
+        const daysLeft = daysFromNow(b.due_date);
+        const isOverdue = b.status === 'overdue';
+        return `
+          <div style="display:flex;align-items:center;gap:1rem;padding:.85rem 0;border-bottom:1px solid var(--border);flex-wrap:wrap;">
+            <img src="${b.cover_url||'https://via.placeholder.com/45x65/4a1c0a/fff?text=📚'}"
+                 style="width:45px;height:65px;object-fit:cover;border-radius:6px;flex-shrink:0;"
+                 onerror="this.src='https://via.placeholder.com/45x65/4a1c0a/fff?text=📚'">
+            <div style="flex:1;min-width:0;">
+              <div style="font-weight:700;font-size:.9rem;font-family:'Lora',serif;">${b.title}</div>
+              <div style="font-size:.8rem;color:var(--text-muted);">by ${b.author}</div>
+              <div style="font-size:.8rem;margin-top:.25rem;">
+                📅 Due: <strong style="color:${isOverdue ? 'var(--danger)' : 'var(--text)'};">${formatDate(b.due_date)}</strong>
+                ${isOverdue ? `<span style="color:var(--danger);font-weight:700;margin-left:.5rem;">⚠️ ${b.overdue_days} day(s) overdue — Fine: ${formatCurrency(b.live_fine)}</span>` :
+                  daysLeft <= 3 ? `<span style="color:var(--warning);font-weight:700;margin-left:.5rem;">⚠️ Due in ${daysLeft} day(s)</span>` :
+                  `<span style="color:var(--success);margin-left:.5rem;">✓ ${daysLeft} days left</span>`}
+              </div>
+            </div>
+            <div>${statusBadge(b.status)}</div>
+          </div>`;
+      }).join('');
+    }
+
+    // Reservations
+    const rvData = await apiFetch('/reserves/my');
+    const activeRv = (rvData.reservations||[]).filter(r => r.status==='active');
+    document.getElementById('reservations').textContent = activeRv.length;
+
+    // Wishlist count
+    const wData = await apiFetch('/wishlist/my');
+    document.getElementById('wishlistCount').textContent = (wData.wishlist||[]).length;
+
+  } catch(e) { console.error(e); }
+}
+
+async function loadNotifications() {
+  try {
+    const data  = await apiFetch('/borrows/my');
+    // Use a simple approach — show fine-related from active borrows as alerts
+    const notifContainer = document.getElementById('notifList');
+    // Fetch from a general endpoint — we'll use the borrow data
+    notifContainer.innerHTML = `<p class="text-muted text-center" style="font-size:.88rem;">No new notifications.</p>`;
+    // Could extend with a notifications route. Show a fine notice if applicable
+    const borrows = data.borrows || [];
+    const overdue = borrows.filter(b => b.status === 'overdue');
+    if (overdue.length) {
+      notifContainer.innerHTML = overdue.map(b => `
+        <div style="display:flex;gap:.7rem;align-items:flex-start;padding:.75rem 0;border-bottom:1px solid var(--border);">
+          <span style="font-size:1.2rem;flex-shrink:0;">🔴</span>
+          <div>
+            <div style="font-weight:700;font-size:.87rem;color:var(--danger);">Overdue: "${b.title}"</div>
+            <div style="font-size:.82rem;color:var(--text-muted);">Due ${formatDate(b.due_date)} — ${b.overdue_days} day(s) late — Fine: ${formatCurrency(b.live_fine)}</div>
+          </div>
+        </div>`).join('') + `<p class="text-muted" style="font-size:.8rem;margin-top:.75rem;">Visit the library counter to return and pay fines.</p>`;
+    }
+  } catch(e) {}
+}
+
+async function markAllRead() { showToast('All notifications marked as read.','success'); }
+
+async function loadProfile() {
+  try {
+    const data = await apiFetch('/auth/me');
+    const u    = data.user;
+    document.getElementById('profileView').innerHTML = `
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+        <div><div style="font-size:.75rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;">Full Name</div><strong>${u.full_name}</strong></div>
+        <div><div style="font-size:.75rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;">Email</div><strong>${u.email}</strong></div>
+        <div><div style="font-size:.75rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;">Phone</div><strong>${u.phone||'Not set'}</strong></div>
+        <div><div style="font-size:.75rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;">Membership</div><strong style="text-transform:capitalize;">${u.membership_type}</strong></div>
+        <div><div style="font-size:.75rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;">Expires</div><strong>${formatDate(u.membership_expiry)}</strong></div>
+        <div><div style="font-size:.75rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;">Member Since</div><strong>${formatDate(u.created_at)}</strong></div>
+      </div>
+      ${u.address ? `<div style="margin-top:.75rem;"><div style="font-size:.75rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;">Address</div><strong>${u.address}</strong></div>` : ''}
+    `;
+    document.getElementById('editName').value    = u.full_name;
+    document.getElementById('editPhone').value   = u.phone||'';
+    document.getElementById('editAddress').value = u.address||'';
+  } catch(e) {}
+}
+
+function toggleEdit(show) {
+  document.getElementById('profileView').classList.toggle('hidden', show);
+  document.getElementById('profileEditForm').classList.toggle('hidden', !show);
+}
+
+async function saveProfile() {
+  const full_name = document.getElementById('editName').value.trim();
+  const phone     = document.getElementById('editPhone').value.trim();
+  const address   = document.getElementById('editAddress').value.trim();
+  if (!full_name) return showToast('Name is required.','error');
+  try {
+    await apiFetch('/auth/profile', { method:'PUT', body: JSON.stringify({ full_name, phone, address }) });
+    showToast('Profile updated!','success');
+    toggleEdit(false);
+    loadProfile();
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+function showProfile() { document.getElementById('profileCard').scrollIntoView({ behavior:'smooth' }); }
+
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Wishlist — LibraryApp</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav class="navbar">
+  <a href="/pages/index.html" class="nav-brand">📚 Library<span>App</span></a>
+  <div class="nav-links">
+    <a href="/pages/catalogue.html">Catalogue</a>
+    <a href="/pages/dashboard.html">Dashboard</a>
+    <a href="#" class="nav-btn btn" onclick="logout();return false;">Logout</a>
+  </div>
+</nav>
+
+<div class="dashboard-layout">
+  <aside class="sidebar">
+    <nav class="sidebar-nav">
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">Menu</div>
+        <a href="/pages/dashboard.html" class="sidebar-link">🏠 Dashboard</a>
+        <a href="/pages/catalogue.html" class="sidebar-link">📚 Browse Books</a>
+        <a href="/pages/my-borrows.html" class="sidebar-link">📖 My Borrows</a>
+        <a href="/pages/wishlist.html" class="sidebar-link active">❤️ My Wishlist</a>
+        <a href="/pages/my-borrows.html?tab=fines" class="sidebar-link">💸 My Fines</a>
+        <a href="/pages/my-borrows.html?tab=reservations" class="sidebar-link">📅 Reservations</a>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">Account</div>
+        <a href="#" class="sidebar-link" onclick="logout();return false;">🚪 Logout</a>
+      </div>
+    </nav>
+  </aside>
+
+  <main class="main-content">
+    <div class="page-header">
+      <h1>❤️ My Wishlist</h1>
+      <p>Books you want to read — saved for later. Reserve when available.</p>
+    </div>
+
+    <div id="wishlistGrid" class="books-grid">
+      <div class="loading-center" style="grid-column:1/-1;"><div class="spinner"></div></div>
+    </div>
+  </main>
+</div>
+
+<script src="/js/script.js"></script>
+<script>
+async function init() {
+  await requireAuth();
+  loadWishlist();
+}
+
+async function loadWishlist() {
+  const grid = document.getElementById('wishlistGrid');
+  try {
+    const data = await apiFetch('/wishlist/my');
+    const list = data.wishlist || [];
+    if (!list.length) {
+      grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><div class="empty-icon">🤍</div><h3>Your Wishlist is Empty</h3><p>Browse the catalogue and add books you love!</p><a href="/pages/catalogue.html" class="btn btn-primary mt-2">Browse Catalogue</a></div>`;
+      return;
+    }
+    grid.innerHTML = list.map(b => `
+      <div class="book-card">
+        <div class="book-cover-wrap">
+          <img src="${b.cover_url||'https://via.placeholder.com/200x280/4a1c0a/fff?text=📚'}" class="book-cover"
+               onerror="this.src='https://via.placeholder.com/200x280/4a1c0a/fff?text=📚'" alt="${b.title}">
+          <span class="book-avail-badge ${b.available_copies>0?'avail-yes':'avail-no'}">${b.available_copies>0?'Available':'Issued'}</span>
+        </div>
+        <div class="book-info">
+          <div class="book-title">${b.title}</div>
+          <div class="book-author">by ${b.author}</div>
+          <span class="book-genre">${b.genre||'General'}</span>
+          ${b.avg_rating>0?`<div class="book-rating">${renderStars(b.avg_rating)} <small>${parseFloat(b.avg_rating).toFixed(1)}</small></div>`:''}
+          <div style="font-size:.75rem;color:var(--text-muted);margin-top:.3rem;">❤️ Added ${formatDate(b.added_at)}</div>
+        </div>
+        <div class="book-card-footer" style="flex-direction:column;gap:.4rem;">
+          ${b.available_copies > 0
+            ? `<button class="btn btn-primary btn-sm btn-full" onclick="reserveBook(${b.book_id})">📅 Reserve</button>`
+            : `<button class="btn btn-secondary btn-sm btn-full" disabled>❌ Not Available</button>`}
+          <button class="btn btn-danger btn-sm btn-full" onclick="removeWish(${b.book_id}, this)">🗑 Remove</button>
+        </div>
+      </div>`).join('');
+  } catch(e) {
+    grid.innerHTML = '<p style="grid-column:1/-1;text-align:center;color:var(--text-muted);">Failed to load wishlist.</p>';
+  }
+}
+
+async function reserveBook(bookId) {
+  try {
+    await apiFetch('/reserves', { method:'POST', body: JSON.stringify({ book_id: bookId }) });
+    showToast('Book reserved! Collect within 3 days.','success');
+    loadWishlist();
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+async function removeWish(bookId, btn) {
+  btn.textContent='Removing...'; btn.disabled=true;
+  try {
+    await apiFetch(`/wishlist/${bookId}`, { method:'DELETE' });
+    showToast('Removed from wishlist.','info');
+    loadWishlist();
+  } catch(e) { showToast(e.message,'error'); btn.textContent='🗑 Remove'; btn.disabled=false; }
+}
+
+init();
+</script>
+</body>
+</html>

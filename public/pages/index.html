@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LibraryApp — Smart Library Management System</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav class="navbar">
+  <a href="/pages/index.html" class="nav-brand">📚 Library<span>App</span></a>
+  <div class="nav-links" id="navLinks">
+    <a href="/pages/index.html" class="active">Home</a>
+    <a href="/pages/catalogue.html">Catalogue</a>
+    <a href="#features">Features</a>
+    <a href="#contact">Contact</a>
+    <div class="nav-user-area" style="display:flex;gap:.5rem;align-items:center;">
+      <a href="/pages/login.html">Member Login</a>
+      <a href="/pages/owner-login.html">Owner Login</a>
+      <a href="/pages/register.html" class="nav-btn btn">Join Library</a>
+    </div>
+  </div>
+  <div class="hamburger"><span></span><span></span><span></span></div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-inner">
+    <div>
+      <div class="hero-tag">📖 Smart Library Management</div>
+      <h1>Your Library,<br><span>Beautifully Managed</span></h1>
+      <p>Browse thousands of books, reserve titles, track your borrowings and get fine alerts — all in one place. Built for members and library owners alike.</p>
+      <div class="hero-btns">
+        <a href="/pages/catalogue.html" class="btn btn-accent btn-lg">Browse Catalogue</a>
+        <a href="/pages/register.html" class="btn btn-outline btn-lg" style="color:#fff;border-color:#fff;">Become a Member</a>
+      </div>
+      <div class="hero-stats">
+        <div><div class="hero-stat-num">30+</div><div class="hero-stat-label">Books Available</div></div>
+        <div><div class="hero-stat-num">₹5</div><div class="hero-stat-label">Fine Per Overdue Day</div></div>
+        <div><div class="hero-stat-num">3</div><div class="hero-stat-label">Books Per Member</div></div>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <h3>📚 Recently Added</h3>
+      <div id="miniBooks"><div style="text-align:center;color:rgba(255,255,255,.5);font-size:.85rem;padding:1rem;">Loading...</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section class="section" id="features" style="background:var(--surface);">
+  <div class="container section-center">
+    <div class="section-tag">What We Offer</div>
+    <h2 class="section-title">Everything a Library Needs</h2>
+    <p class="section-sub">From book discovery to fine management — LibraryApp covers it all.</p>
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon">🔍</div>
+        <h3>Smart Search & Filter</h3>
+        <p>Search by title, author, or ISBN. Filter by genre or availability in real time.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📅</div>
+        <h3>Book Reservation</h3>
+        <p>Reserve unavailable books in advance. Get notified when your book is ready for pickup.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">💸</div>
+        <h3>Automatic Fine Calculation</h3>
+        <p>Overdue fines (₹5/day) are calculated automatically and members are notified instantly.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">❤️</div>
+        <h3>Wishlist</h3>
+        <p>Save books you want to read later to your personal wishlist. Never forget a title again.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">⭐</div>
+        <h3>Ratings & Reviews</h3>
+        <p>Rate and review books you've borrowed. Help other readers discover great reads.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🏛️</div>
+        <h3>Owner Dashboard</h3>
+        <p>Full control over books, members, issue/return operations, and fine collection.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🔔</div>
+        <h3>Notifications</h3>
+        <p>Due date reminders, fine alerts, and return confirmations delivered inside the app.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📊</div>
+        <h3>Borrow History</h3>
+        <p>Full history of all books issued, returned, fines paid — always accessible to members.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CATALOGUE PREVIEW -->
+<section class="section">
+  <div class="container section-center">
+    <div class="section-tag">Our Collection</div>
+    <h2 class="section-title">Popular Books</h2>
+    <p class="section-sub">A glimpse of our curated collection across genres.</p>
+    <div class="books-grid" id="previewBooks">
+      <div class="loading-center" style="grid-column:1/-1;"><div class="spinner"></div></div>
+    </div>
+    <div class="mt-4"><a href="/pages/catalogue.html" class="btn btn-primary btn-lg">View Full Catalogue →</a></div>
+  </div>
+</section>
+
+<!-- ABOUT / CONTACT -->
+<section class="section" style="background:var(--surface);" id="contact">
+  <div class="container">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:4rem;align-items:start;">
+      <div>
+        <div class="section-tag">Visit Us</div>
+        <h2 class="section-title">About Our Library</h2>
+        <p style="color:var(--text-muted);margin-bottom:1.5rem;">Our public library has been serving the community since 1995. We house over 10,000 titles across fiction, non-fiction, technology, science, and more. Memberships are free and open to all.</p>
+        <div style="display:flex;flex-direction:column;gap:1rem;">
+          <div style="display:flex;gap:.75rem;align-items:flex-start;">
+            <div class="feature-icon" style="width:38px;height:38px;flex-shrink:0;">📍</div>
+            <div><strong>Address</strong><br><span style="color:var(--text-muted);font-size:.88rem;">14, Library Road, Anna Nagar<br>Chennai – 600040, Tamil Nadu</span></div>
+          </div>
+          <div style="display:flex;gap:.75rem;align-items:flex-start;">
+            <div class="feature-icon" style="width:38px;height:38px;flex-shrink:0;">🕐</div>
+            <div><strong>Hours</strong><br><span style="color:var(--text-muted);font-size:.88rem;">Mon–Sat: 9:00 AM – 7:00 PM<br>Sunday: 10:00 AM – 4:00 PM</span></div>
+          </div>
+          <div style="display:flex;gap:.75rem;align-items:flex-start;">
+            <div class="feature-icon" style="width:38px;height:38px;flex-shrink:0;">📞</div>
+            <div><strong>Contact</strong><br><span style="color:var(--text-muted);font-size:.88rem;">+91 044-2345-6789<br>library@example.com</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-body">
+          <h3 style="margin-bottom:1.2rem;">Quick Membership</h3>
+          <p style="color:var(--text-muted);font-size:.88rem;margin-bottom:1.5rem;">Register online and walk in with your ID to activate your free membership. Borrow up to 3 books for 14 days.</p>
+          <a href="/pages/register.html" class="btn btn-primary btn-full btn-lg">Register as Member</a>
+          <div style="margin-top:1rem;text-align:center;">
+            <a href="/pages/login.html" style="color:var(--accent);font-size:.88rem;font-weight:700;">Already a member? Login →</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer class="footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <div style="font-family:'Lora',serif;font-size:1.3rem;font-weight:700;color:#fff;">📚 Library<span style="color:var(--accent2);">App</span></div>
+        <p>Your trusted digital library companion. Borrow, reserve, and manage books with ease.</p>
+      </div>
+      <div class="footer-links"><h4>Catalogue</h4><a href="/pages/catalogue.html">All Books</a><a href="/pages/catalogue.html?genre=Classic Fiction">Classic Fiction</a><a href="/pages/catalogue.html?genre=Technology">Technology</a><a href="/pages/catalogue.html?genre=Self-Help">Self-Help</a></div>
+      <div class="footer-links"><h4>Members</h4><a href="/pages/login.html">Login</a><a href="/pages/register.html">Register</a><a href="/pages/dashboard.html">Dashboard</a><a href="/pages/my-borrows.html">My Borrows</a></div>
+      <div class="footer-links"><h4>Library</h4><a href="/pages/owner-login.html">Owner Login</a><a href="#contact">Contact</a><a href="#features">Features</a></div>
+    </div>
+    <div class="footer-bottom"><span>© 2024 LibraryApp. All rights reserved.</span><span>Fine: ₹5 per overdue day 📚</span></div>
+  </div>
+</footer>
+
+<script src="/js/script.js"></script>
+<script>
+async function loadMini() {
+  try {
+    const data = await apiFetch('/books');
+    const books = data.books.slice(0,4);
+    document.getElementById('miniBooks').innerHTML = books.map(b => `
+      <div class="mini-book" onclick="window.location.href='/pages/catalogue.html'" style="cursor:pointer;">
+        <img src="${b.cover_url||'https://via.placeholder.com/38x52?text=📚'}" class="mini-book-cover" onerror="this.src='https://via.placeholder.com/38x52/4a1c0a/fff?text=📚'">
+        <div style="flex:1;min-width:0;"><div class="mini-book-title">${b.title}</div><div class="mini-book-author">${b.author}</div></div>
+        <span class="${b.available_copies>0?'avail-yes':'avail-no'}" style="padding:.15rem .5rem;border-radius:10px;font-size:.7rem;font-weight:800;">${b.available_copies>0?'In':'Out'}</span>
+      </div>`).join('');
+  } catch(e) { document.getElementById('miniBooks').innerHTML='<p style="color:rgba(255,255,255,.5);font-size:.82rem;text-align:center;">Start server to see books.</p>'; }
+}
+
+async function loadPreview() {
+  const grid = document.getElementById('previewBooks');
+  try {
+    const data = await apiFetch('/books');
+    const books = data.books.slice(0,8);
+    grid.innerHTML = books.map(b => buildBookCard(b,
+      `<a href="/pages/catalogue.html?id=${b.id}" class="btn btn-primary btn-sm btn-full" onclick="event.stopPropagation()">View Details</a>`
+    )).join('');
+  } catch(e) { grid.innerHTML='<p style="grid-column:1/-1;text-align:center;color:var(--text-muted);">Could not load books. Make sure the server is running.</p>'; }
+}
+
+function openBook(id) { window.location.href=`/pages/catalogue.html?id=${id}`; }
+loadMini(); loadPreview();
+</script>
+</body>
+</html>

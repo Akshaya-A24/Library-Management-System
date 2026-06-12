@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Catalogue — LibraryApp</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav class="navbar">
+  <a href="/pages/index.html" class="nav-brand">📚 Library<span>App</span></a>
+  <div class="nav-links" id="navLinks">
+    <a href="/pages/index.html">Home</a>
+    <a href="/pages/catalogue.html" class="active">Catalogue</a>
+    <a href="/pages/dashboard.html">My Account</a>
+    <div class="nav-user-area" style="display:flex;gap:.5rem;align-items:center;">
+      <a href="/pages/login.html">Member Login</a>
+      <a href="/pages/register.html" class="nav-btn btn">Join Library</a>
+    </div>
+  </div>
+  <div class="hamburger"><span></span><span></span><span></span></div>
+</nav>
+
+<div style="padding:6rem 2rem 4rem;">
+  <div class="container">
+    <div class="page-header">
+      <h1>Book Catalogue</h1>
+      <p>Browse our collection of 30+ books across genres. Click any book to view details, reserve, or add to wishlist.</p>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="filter-bar">
+      <input type="text" id="searchInput" class="form-control" placeholder="🔍  Search title, author, or ISBN..." style="max-width:340px;">
+      <label style="display:flex;align-items:center;gap:.4rem;font-size:.85rem;font-weight:700;color:var(--text-muted);cursor:pointer;">
+        <input type="checkbox" id="availOnly"> Available Only
+      </label>
+    </div>
+    <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1.5rem;" id="genreTabs">
+      <button class="filter-tab active" data-g="all">All Genres</button>
+    </div>
+
+    <p id="resultCount" class="text-muted mb-2" style="font-size:.87rem;"></p>
+    <div class="books-grid" id="booksGrid">
+      <div class="loading-center" style="grid-column:1/-1;"><div class="spinner"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Book Detail Modal -->
+<div class="modal-overlay" id="bookModal">
+  <div class="modal" style="max-width:720px;">
+    <div class="modal-header">
+      <h3 id="modalTitle">Book Details</h3>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div id="modalBody"><div class="loading-center"><div class="spinner"></div></div></div>
+  </div>
+</div>
+
+<script src="/js/script.js"></script>
+<script>
+let activeGenre = 'all';
+let searchTimer;
+let currentUser = null;
+
+async function init() {
+  currentUser = await getMe();
+  await loadGenres();
+  // Check URL param
+  const params = new URLSearchParams(window.location.search);
+  const genre  = params.get('genre');
+  const bookId = params.get('id');
+  if (genre) { activeGenre = genre; setActiveTab(genre); }
+  await loadBooks();
+  if (bookId) setTimeout(() => openBook(parseInt(bookId)), 600);
+}
+
+async function loadGenres() {
+  try {
+    const data = await apiFetch('/books/meta/genres');
+    const tabs  = document.getElementById('genreTabs');
+    data.genres.forEach(g => {
+      const btn = document.createElement('button');
+      btn.className  = 'filter-tab';
+      btn.dataset.g  = g;
+      btn.textContent = g;
+      btn.addEventListener('click', () => { activeGenre = g; setActiveTab(g); loadBooks(); });
+      tabs.appendChild(btn);
+    });
+    // All tab
+    document.querySelector('[data-g="all"]').addEventListener('click', () => { activeGenre='all'; setActiveTab('all'); loadBooks(); });
+  } catch(e) {}
+}
+
+function setActiveTab(g) {
+  document.querySelectorAll('.filter-tab').forEach(b => b.classList.toggle('active', b.dataset.g === g));
+}
+
+async function loadBooks() {
+  const grid   = document.getElementById('booksGrid');
+  const search = document.getElementById('searchInput').value.trim();
+  const avail  = document.getElementById('availOnly').checked ? '1' : '';
+  grid.innerHTML = '<div class="loading-center" style="grid-column:1/-1;"><div class="spinner"></div></div>';
+
+  let url = '/books?';
+  if (activeGenre !== 'all') url += `genre=${encodeURIComponent(activeGenre)}&`;
+  if (search) url += `search=${encodeURIComponent(search)}&`;
+  if (avail)  url += `available=1`;
+
+  try {
+    const data  = await apiFetch(url);
+    const books = data.books || [];
+    document.getElementById('resultCount').textContent = `${books.length} book${books.length !== 1 ? 's' : ''} found`;
+    if (!books.length) {
+      grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><div class="empty-icon">📭</div><h3>No Books Found</h3><p>Try different search terms or filters.</p></div>`;
+      return;
+    }
+    grid.innerHTML = books.map(b => buildBookCard(b,
+      `<button class="btn btn-primary btn-sm btn-full" onclick="event.stopPropagation();openBook(${b.id})">View Details</button>`
+    )).join('');
+  } catch(e) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><div class="empty-icon">⚠️</div><h3>Server Error</h3><p>Make sure the server is running on localhost:3000</p></div>`;
+  }
+}
+
+document.getElementById('searchInput').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(loadBooks, 380); });
+document.getElementById('availOnly').addEventListener('change', loadBooks);
+
+async function openBook(id) {
+  document.getElementById('bookModal').classList.add('active');
+  document.getElementById('modalBody').innerHTML = '<div class="loading-center"><div class="spinner"></div></div>';
+
+  try {
+    const bData = await apiFetch(`/books/${id}`);
+    const b     = bData.book;
+    document.getElementById('modalTitle').textContent = b.title;
+
+    // Fetch reviews
+    const rData   = await apiFetch(`/reviews/book/${id}`);
+    const reviews = rData.reviews || [];
+
+    // Wishlist check
+    let inWish = false;
+    if (currentUser && currentUser.role === 'member') {
+      try { const w = await apiFetch(`/wishlist/check/${id}`); inWish = w.inWishlist; } catch(e) {}
+    }
+
+    const avail  = b.available_copies > 0;
+    const stars  = b.avg_rating > 0 ? renderStars(b.avg_rating) + ` <span style="color:var(--text-muted);font-size:.85rem;">${parseFloat(b.avg_rating).toFixed(1)}/5 (${b.review_count} reviews)</span>` : '<span style="color:var(--text-muted);font-size:.85rem;">No reviews yet</span>';
+
+    document.getElementById('modalBody').innerHTML = `
+      <div class="book-detail-grid">
+        <div>
+          <img src="${b.cover_url || 'https://via.placeholder.com/260x380/4a1c0a/fff?text=📚'}"
+               class="book-detail-cover" onerror="this.src='https://via.placeholder.com/260x380/4a1c0a/fff?text=📚'">
+        </div>
+        <div>
+          <div style="display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:.8rem;">
+            <span class="book-genre">${b.genre || 'General'}</span>
+            <span class="badge ${avail ? 'badge-success' : 'badge-danger'}">${avail ? `${b.available_copies} Available` : 'All Copies Issued'}</span>
+          </div>
+          <p style="color:var(--text-muted);font-size:.88rem;margin-bottom:.3rem;">by <strong style="color:var(--text);">${b.author}</strong></p>
+          <div style="font-size:.85rem;color:var(--text-muted);margin-bottom:.6rem;">⭐ ${stars}</div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-bottom:1rem;font-size:.82rem;">
+            <div style="background:var(--bg);padding:.5rem .75rem;border-radius:8px;">📅 Year: <strong>${b.publish_year || '—'}</strong></div>
+            <div style="background:var(--bg);padding:.5rem .75rem;border-radius:8px;">📄 Pages: <strong>${b.pages || '—'}</strong></div>
+            <div style="background:var(--bg);padding:.5rem .75rem;border-radius:8px;">🌐 Language: <strong>${b.language || 'English'}</strong></div>
+            <div style="background:var(--bg);padding:.5rem .75rem;border-radius:8px;">📍 Rack: <strong>${b.rack_location || '—'}</strong></div>
+            <div style="background:var(--bg);padding:.5rem .75rem;border-radius:8px;">🏢 Publisher: <strong>${b.publisher || '—'}</strong></div>
+            <div style="background:var(--bg);padding:.5rem .75rem;border-radius:8px;">🔢 ISBN: <strong style="font-size:.75rem;">${b.isbn || '—'}</strong></div>
+          </div>
+
+          ${b.description ? `<p style="font-size:.87rem;color:var(--text-muted);margin-bottom:1rem;line-height:1.6;">${b.description}</p>` : ''}
+
+          ${currentUser && currentUser.role === 'member' ? `
+            <div style="display:flex;gap:.6rem;flex-wrap:wrap;">
+              ${avail
+                ? `<button class="btn btn-primary" onclick="reserveBook(${b.id})">📅 Reserve Book</button>`
+                : `<button class="btn btn-secondary" disabled>❌ Not Available</button>`
+              }
+              <button class="btn btn-${inWish ? 'danger' : 'outline'}" onclick="toggleWish(${b.id}, ${inWish})" id="wishBtn">
+                ${inWish ? '❤️ In Wishlist' : '🤍 Add to Wishlist'}
+              </button>
+            </div>` : currentUser ? '' :
+            `<a href="/pages/login.html" class="btn btn-primary">🔐 Login to Reserve</a>`
+          }
+        </div>
+      </div>
+
+      <!-- Reviews -->
+      <hr class="divider">
+      <h4 style="font-size:1rem;margin-bottom:1rem;font-family:'Lora',serif;">Reader Reviews</h4>
+      ${reviews.length ? reviews.slice(0,5).map(r => `
+        <div class="review-item">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.3rem;">
+            <strong style="font-size:.88rem;">${r.full_name}</strong>
+            <span class="star-display">${renderStars(r.rating)}</span>
+          </div>
+          ${r.review_text ? `<p style="font-size:.84rem;color:var(--text-muted);">"${r.review_text}"</p>` : ''}
+          <div style="font-size:.75rem;color:var(--text-muted);margin-top:.3rem;">${formatDate(r.created_at)}</div>
+        </div>`).join('') : '<p class="text-muted" style="font-size:.87rem;">No reviews yet. Be the first to review!</p>'}
+    `;
+  } catch(e) {
+    document.getElementById('modalBody').innerHTML = '<p class="text-muted text-center">Failed to load book details.</p>';
+  }
+}
+
+async function reserveBook(bookId) {
+  try {
+    await apiFetch('/reserves', { method:'POST', body: JSON.stringify({ book_id: bookId }) });
+    showToast('Book reserved! Collect within 3 days.', 'success');
+    closeModal();
+  } catch(e) { showToast(e.message, 'error'); }
+}
+
+async function toggleWish(bookId, isIn) {
+  try {
+    if (isIn) {
+      await apiFetch(`/wishlist/${bookId}`, { method: 'DELETE' });
+      showToast('Removed from wishlist.', 'info');
+      document.getElementById('wishBtn').innerHTML = '🤍 Add to Wishlist';
+      document.getElementById('wishBtn').className = 'btn btn-outline';
+    } else {
+      await apiFetch('/wishlist', { method:'POST', body: JSON.stringify({ book_id: bookId }) });
+      showToast('Added to wishlist!', 'success');
+      document.getElementById('wishBtn').innerHTML = '❤️ In Wishlist';
+      document.getElementById('wishBtn').className = 'btn btn-danger';
+    }
+  } catch(e) { showToast(e.message, 'error'); }
+}
+
+function closeModal() { document.getElementById('bookModal').classList.remove('active'); }
+document.getElementById('bookModal').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal(); });
+
+init();
+</script>
+</body>
+</html>

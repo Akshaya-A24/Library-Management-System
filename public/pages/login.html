@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Member Login — LibraryApp</title><link rel="stylesheet" href="/css/style.css"></head>
+<body>
+<nav class="navbar"><a href="/pages/index.html" class="nav-brand">📚 Library<span>App</span></a><div class="nav-links"><a href="/pages/index.html">Home</a><a href="/pages/catalogue.html">Catalogue</a><a href="/pages/register.html" class="nav-btn btn">Register</a></div></nav>
+<div class="auth-page">
+  <div class="auth-card">
+    <div class="auth-logo"><div style="font-size:2.5rem;margin-bottom:.5rem;">📖</div><h2>Member Login</h2><p>Access your library account</p></div>
+    <form id="loginForm">
+      <div class="form-group"><label>Email</label><input type="email" id="email" class="form-control" placeholder="you@example.com" required></div>
+      <div class="form-group"><label>Password</label><input type="password" id="password" class="form-control" placeholder="••••••••" required></div>
+      <button type="submit" class="btn btn-primary btn-full" id="loginBtn">Sign In</button>
+    </form>
+    <div class="auth-divider">or</div>
+    <a href="/pages/owner-login.html" class="btn btn-secondary btn-full" style="justify-content:center;">Owner / Librarian Login</a>
+    <div class="auth-footer">No account? <a href="/pages/register.html">Join the library</a></div>
+    <div style="margin-top:1.2rem;padding:.9rem;background:var(--bg);border-radius:var(--radius);font-size:.78rem;color:var(--text-muted);">
+      <strong style="color:var(--text);">Demo Member:</strong> arjun@example.com / member123
+    </div>
+  </div>
+</div>
+<script src="/js/script.js"></script>
+<script>
+  getMe().then(u=>{ if(u) window.location.href=u.role==='owner'?'/pages/owner-dashboard.html':'/pages/dashboard.html'; });
+  document.getElementById('loginForm').addEventListener('submit', async e=>{
+    e.preventDefault(); const btn=document.getElementById('loginBtn'); btn.textContent='Signing in...'; btn.disabled=true;
+    try {
+      const data = await apiFetch('/auth/login',{method:'POST',body:JSON.stringify({email:document.getElementById('email').value.trim(),password:document.getElementById('password').value})});
+      showToast('Welcome back!','success');
+      setTimeout(()=>{ window.location.href = data.user.role==='owner'?'/pages/owner-dashboard.html':'/pages/dashboard.html'; },700);
+    } catch(err){ showToast(err.message,'error'); btn.textContent='Sign In'; btn.disabled=false; }
+  });
+</script>
+</body></html>

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Owner Login — LibraryApp</title><link rel="stylesheet" href="/css/style.css"></head>
+<body>
+<nav class="navbar"><a href="/pages/index.html" class="nav-brand">📚 Library<span>App</span></a><div class="nav-links"><a href="/pages/index.html">Home</a><a href="/pages/login.html">Member Login</a></div></nav>
+<div class="auth-page">
+  <div class="auth-card">
+    <div class="auth-logo"><div style="font-size:2.5rem;margin-bottom:.5rem;">🏛️</div><h2>Owner Portal</h2><p>Library management access</p></div>
+    <form id="ownerForm">
+      <div class="form-group"><label>Owner Email</label><input type="email" id="email" class="form-control" placeholder="owner@library.com" required></div>
+      <div class="form-group"><label>Password</label><input type="password" id="password" class="form-control" placeholder="••••••••" required></div>
+      <button type="submit" class="btn btn-primary btn-full" id="loginBtn">Access Owner Panel</button>
+    </form>
+    <div class="auth-footer">Member? <a href="/pages/login.html">Member Login</a></div>
+    <div style="margin-top:1.2rem;padding:.9rem;background:var(--bg);border-radius:var(--radius);font-size:.78rem;color:var(--text-muted);">
+      <strong style="color:var(--text);">Default:</strong> owner@library.com / owner123
+    </div>
+  </div>
+</div>
+<script src="/js/script.js"></script>
+<script>
+  getMe().then(u=>{if(u&&u.role==='owner') window.location.href='/pages/owner-dashboard.html';});
+  document.getElementById('ownerForm').addEventListener('submit', async e=>{
+    e.preventDefault(); const btn=document.getElementById('loginBtn'); btn.textContent='Signing in...'; btn.disabled=true;
+    try {
+      const data = await apiFetch('/auth/login',{method:'POST',body:JSON.stringify({email:document.getElementById('email').value.trim(),password:document.getElementById('password').value})});
+      if(data.user.role!=='owner'){showToast('Access denied. Owner credentials required.','error'); btn.textContent='Access Owner Panel'; btn.disabled=false; return;}
+      showToast('Welcome, Owner!','success');
+      setTimeout(()=>window.location.href='/pages/owner-dashboard.html',700);
+    } catch(err){ showToast(err.message,'error'); btn.textContent='Access Owner Panel'; btn.disabled=false; }
+  });
+</script>
+</body></html>

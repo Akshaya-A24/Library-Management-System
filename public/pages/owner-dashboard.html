@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Owner Dashboard — LibraryApp</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="admin-layout">
+
+  <!-- Sidebar -->
+  <aside class="admin-sidebar">
+    <div class="admin-sidebar-header">📚 Library<span>App</span><br><small style="font-size:.62rem;font-weight:400;color:rgba(255,255,255,.5);">Owner Panel</small></div>
+    <nav class="admin-nav">
+      <button class="admin-nav-link active" onclick="showPanel('dashboard')">📊 Dashboard</button>
+      <button class="admin-nav-link" onclick="showPanel('issue')">📤 Issue Book</button>
+      <button class="admin-nav-link" onclick="showPanel('return')">📥 Return Book</button>
+      <button class="admin-nav-link" onclick="showPanel('borrows')">📋 All Borrows</button>
+      <button class="admin-nav-link" onclick="showPanel('books')">📚 Manage Books</button>
+      <button class="admin-nav-link" onclick="showPanel('members')">👥 Members</button>
+      <button class="admin-nav-link" onclick="showPanel('reservations')">📅 Reservations</button>
+      <hr style="border-color:rgba(255,255,255,.1);margin:.75rem 0;">
+      <button class="admin-nav-link" onclick="logout()">🚪 Logout</button>
+    </nav>
+  </aside>
+
+  <!-- Main -->
+  <main class="admin-main">
+    <div class="admin-topbar">
+      <div><h2 id="panelTitle" style="font-size:1.4rem;font-family:'Lora',serif;">Dashboard</h2><p style="color:var(--text-muted);font-size:.8rem;">Library Owner Control Panel</p></div>
+      <span id="ownerName" style="color:var(--text-muted);font-size:.85rem;"></span>
+    </div>
+
+    <!-- ── DASHBOARD ── -->
+    <div class="section-panel active" id="panel-dashboard">
+      <div class="stats-grid" id="dashStats"><div class="loading-center" style="grid-column:1/-1;"><div class="spinner"></div></div></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-top:1.5rem;">
+        <div class="card">
+          <div class="card-header"><h3 style="font-size:1rem;">Recent Borrows</h3></div>
+          <div class="card-body" id="dashRecentBorrows"><div class="loading-center"><div class="spinner"></div></div></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3 style="font-size:1rem;">⚠️ Overdue Books</h3></div>
+          <div class="card-body" id="dashOverdue"><div class="loading-center"><div class="spinner"></div></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── ISSUE BOOK ── -->
+    <div class="section-panel" id="panel-issue">
+      <div class="card" style="max-width:680px;">
+        <div class="card-header"><h3 style="font-size:1rem;">📤 Issue Book to Member</h3></div>
+        <div class="card-body">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Member (select or search)</label>
+              <select id="issueMember" class="form-control"><option value="">-- Select Member --</option></select>
+            </div>
+            <div class="form-group">
+              <label>Book</label>
+              <select id="issueBook" class="form-control"><option value="">-- Select Book --</option></select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Due Days (default 14)</label>
+            <input type="number" id="issueDays" class="form-control" value="14" min="1" max="60">
+          </div>
+          <div id="issueMemberInfo" style="display:none;background:var(--bg);border-radius:var(--radius);padding:1rem;margin-bottom:1rem;font-size:.85rem;"></div>
+          <button class="btn btn-primary btn-lg" onclick="issueBook()" id="issueBtn">📤 Issue Book</button>
+          <div id="issueResult" style="margin-top:1rem;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── RETURN BOOK ── -->
+    <div class="section-panel" id="panel-return">
+      <div class="card" style="max-width:680px;">
+        <div class="card-header"><h3 style="font-size:1rem;">📥 Process Book Return</h3></div>
+        <div class="card-body">
+          <div class="form-group">
+            <label>Select Active Borrow to Return</label>
+            <select id="returnBorrow" class="form-control" onchange="showReturnInfo()"><option value="">-- Select Borrow --</option></select>
+          </div>
+          <div id="returnInfo" class="hidden" style="background:var(--bg);border-radius:var(--radius);padding:1.2rem;margin-bottom:1rem;"></div>
+          <div class="form-group">
+            <label>Payment Method</label>
+            <select id="returnPayment" class="form-control"><option value="cash">Cash</option><option value="upi">UPI</option><option value="card">Card</option></select>
+          </div>
+          <button class="btn btn-primary btn-lg" onclick="returnBook()" id="returnBtn">📥 Process Return</button>
+          <div id="returnResult" style="margin-top:1rem;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── ALL BORROWS ── -->
+    <div class="section-panel" id="panel-borrows">
+      <div class="d-flex justify-between align-center mb-3">
+        <h3 style="font-size:1.05rem;">All Borrowing Records</h3>
+        <select id="borrowStatusFilter" class="form-control" style="width:180px;" onchange="loadAllBorrows()">
+          <option value="all">All Statuses</option>
+          <option value="active">Active</option>
+          <option value="overdue">Overdue</option>
+          <option value="returned">Returned</option>
+        </select>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ID</th><th>Member</th><th>Book</th><th>Issue Date</th><th>Due Date</th><th>Return Date</th><th>Status</th><th>Fine</th><th>Action</th></tr></thead>
+            <tbody id="allBorrowsBody"><tr><td colspan="9" class="text-center text-muted">Loading...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── BOOKS ── -->
+    <div class="section-panel" id="panel-books">
+      <div class="d-flex justify-between align-center mb-3">
+        <h3 style="font-size:1.05rem;">Manage Books</h3>
+        <button class="btn btn-primary" onclick="openBookModal()">+ Add Book</button>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ID</th><th>Cover</th><th>Title</th><th>Author</th><th>Genre</th><th>Total</th><th>Available</th><th>Rack</th><th>Rating</th><th>Actions</th></tr></thead>
+            <tbody id="booksTableBody"><tr><td colspan="10" class="text-center text-muted">Loading...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── MEMBERS ── -->
+    <div class="section-panel" id="panel-members">
+      <h3 style="font-size:1.05rem;margin-bottom:1rem;">Registered Members</h3>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Phone</th><th>Membership</th><th>Expiry</th><th>Active Borrows</th><th>Total Borrows</th><th>Fine Balance</th><th>Action</th></tr></thead>
+            <tbody id="membersBody"><tr><td colspan="10" class="text-center text-muted">Loading...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── RESERVATIONS ── -->
+    <div class="section-panel" id="panel-reservations">
+      <h3 style="font-size:1.05rem;margin-bottom:1rem;">Active Reservations</h3>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ID</th><th>Member</th><th>Book</th><th>Reserved On</th><th>Expires</th><th>Status</th></tr></thead>
+            <tbody id="reservationsBody"><tr><td colspan="6" class="text-center text-muted">Loading...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Book Modal -->
+<div class="modal-overlay" id="bookModal">
+  <div class="modal" style="max-width:700px;">
+    <div class="modal-header"><h3 id="bookModalTitle">Add Book</h3><button class="modal-close" onclick="closeBookModal()">✕</button></div>
+    <div class="form-row">
+      <div class="form-group"><label>Title *</label><input type="text" id="b_title" class="form-control" placeholder="Book title"></div>
+      <div class="form-group"><label>Author *</label><input type="text" id="b_author" class="form-control" placeholder="Author name"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>ISBN</label><input type="text" id="b_isbn" class="form-control" placeholder="ISBN number"></div>
+      <div class="form-group"><label>Genre</label><input type="text" id="b_genre" class="form-control" placeholder="e.g. Fiction, Technology"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Publisher</label><input type="text" id="b_publisher" class="form-control"></div>
+      <div class="form-group"><label>Publish Year</label><input type="number" id="b_year" class="form-control" placeholder="e.g. 2023"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Total Copies</label><input type="number" id="b_copies" class="form-control" value="1" min="1"></div>
+      <div class="form-group"><label>Pages</label><input type="number" id="b_pages" class="form-control" placeholder="Number of pages"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Language</label><input type="text" id="b_lang" class="form-control" value="English"></div>
+      <div class="form-group"><label>Rack Location</label><input type="text" id="b_rack" class="form-control" placeholder="e.g. A-01"></div>
+    </div>
+    <div class="form-group"><label>Cover Image URL</label><input type="url" id="b_cover" class="form-control" placeholder="https://..."></div>
+    <div class="form-group"><label>Description</label><textarea id="b_desc" class="form-control" rows="2" placeholder="Short description"></textarea></div>
+    <div class="form-group" id="b_status_wrap" style="display:none;"><label>Status</label><select id="b_status" class="form-control"><option value="available">Available</option><option value="unavailable">Unavailable</option></select></div>
+    <input type="hidden" id="b_id">
+    <div class="d-flex gap-2 mt-2">
+      <button class="btn btn-primary" onclick="saveBook()" id="bookSaveBtn">Save Book</button>
+      <button class="btn btn-secondary" onclick="closeBookModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Fine Modal -->
+<div class="modal-overlay" id="fineModal">
+  <div class="modal" style="max-width:420px;">
+    <div class="modal-header"><h3>Collect Fine</h3><button class="modal-close" onclick="closeFineModal()">✕</button></div>
+    <p class="text-muted mb-2" id="fineModalInfo" style="font-size:.87rem;"></p>
+    <div class="form-group"><label>Fine Amount (₹)</label><input type="number" id="fineAmount" class="form-control" min="0"></div>
+    <div class="form-group"><label>Payment Method</label><select id="fineMethod" class="form-control"><option value="cash">Cash</option><option value="upi">UPI</option><option value="card">Card</option></select></div>
+    <input type="hidden" id="fineBorrowId">
+    <button class="btn btn-primary btn-full" onclick="collectFine()">Collect Fine</button>
+  </div>
+</div>
+
+<script src="/js/script.js"></script>
+<script>
+const panels = ['dashboard','issue','return','borrows','books','members','reservations'];
+let activeBorrowsCache = [];
+
+async function init() {
+  const user = await requireOwner();
+  if (!user) return;
+  document.getElementById('ownerName').textContent = `🏛 ${user.full_name}`;
+  loadDashboard();
+  loadMembersForSelect();
+  loadBooksForSelect();
+  loadActiveBorrowsForReturn();
+}
+
+function showPanel(name) {
+  document.querySelectorAll('.section-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById(`panel-${name}`).classList.add('active');
+  document.querySelectorAll('.admin-nav-link').forEach((l,i) => l.classList.toggle('active', panels[i]===name));
+  const titles = {dashboard:'Dashboard',issue:'Issue Book',return:'Return Book',borrows:'All Borrows',books:'Manage Books',members:'Members',reservations:'Reservations'};
+  document.getElementById('panelTitle').textContent = titles[name]||name;
+  if (name==='borrows') loadAllBorrows();
+  else if (name==='books') loadBooks();
+  else if (name==='members') loadMembers();
+  else if (name==='reservations') loadReservations();
+}
+
+/* ── DASHBOARD ── */
+async function loadDashboard() {
+  try {
+    const d = await apiFetch('/owner/stats');
+    const s = d.stats;
+    document.getElementById('dashStats').innerHTML = `
+      <div class="stat-card"><div class="stat-icon ic-brown">📚</div><div><div class="stat-value">${s.total_books}</div><div class="stat-label">Total Books</div></div></div>
+      <div class="stat-card"><div class="stat-icon ic-green">✅</div><div><div class="stat-value">${s.available_copies}</div><div class="stat-label">Available Copies</div></div></div>
+      <div class="stat-card"><div class="stat-icon ic-blue">👥</div><div><div class="stat-value">${s.total_members}</div><div class="stat-label">Members</div></div></div>
+      <div class="stat-card"><div class="stat-icon ic-amber">📖</div><div><div class="stat-value">${s.active_borrows}</div><div class="stat-label">Active Borrows</div></div></div>
+      <div class="stat-card"><div class="stat-icon ic-red">⚠️</div><div><div class="stat-value">${s.overdue_count}</div><div class="stat-label">Overdue</div></div></div>
+      <div class="stat-card"><div class="stat-icon ic-purple">💰</div><div><div class="stat-value">${formatCurrency(s.total_fines_collected)}</div><div class="stat-label">Fines Collected</div></div></div>
+      <div class="stat-card"><div class="stat-icon ic-amber">📅</div><div><div class="stat-value">${s.active_reservations}</div><div class="stat-label">Reservations</div></div></div>
+    `;
+  } catch(e) {}
+
+  try {
+    const d = await apiFetch('/owner/borrows?status=all');
+    const recent = d.borrows.slice(0,6);
+    document.getElementById('dashRecentBorrows').innerHTML = recent.length ? recent.map(b=>`
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:.55rem 0;border-bottom:1px solid var(--border);font-size:.82rem;gap:.5rem;flex-wrap:wrap;">
+        <div><strong>${b.full_name}</strong><br><span style="color:var(--text-muted);">${b.title.substring(0,30)}${b.title.length>30?'...':''}</span></div>
+        <div style="text-align:right;">${statusBadge(b.status)}<br><span style="color:var(--text-muted);font-size:.75rem;">${formatDate(b.issue_date)}</span></div>
+      </div>`).join('') : '<p class="text-muted text-center">No borrows yet.</p>';
+
+    const overdue = d.borrows.filter(b=>b.status==='overdue');
+    document.getElementById('dashOverdue').innerHTML = overdue.length ? overdue.slice(0,6).map(b=>`
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:.55rem 0;border-bottom:1px solid var(--border);font-size:.82rem;gap:.5rem;flex-wrap:wrap;background:rgba(255,0,0,.02);">
+        <div><strong style="color:var(--danger);">${b.full_name}</strong> — ${b.title.substring(0,25)}${b.title.length>25?'...':''}<br><span style="color:var(--danger);">${b.overdue_days}d overdue — Fine: ${formatCurrency(b.live_fine)}</span></div>
+        <button class="btn btn-danger btn-sm" onclick="showFineModal(${b.id},'${b.full_name}','${b.title.replace(/'/g,"\\'")}',${b.live_fine})">Collect</button>
+      </div>`).join('') : '<p style="color:var(--success);text-align:center;font-size:.87rem;">✓ No overdue books!</p>';
+  } catch(e) {}
+}
+
+/* ── ISSUE ── */
+async function loadMembersForSelect() {
+  try {
+    const d = await apiFetch('/owner/members');
+    const sel = document.getElementById('issueMember');
+    d.members.forEach(m => { const o=document.createElement('option'); o.value=m.id; o.textContent=`${m.full_name} (${m.email})`; sel.appendChild(o); });
+    sel.addEventListener('change', async () => {
+      const id = sel.value;
+      if (!id) { document.getElementById('issueMemberInfo').style.display='none'; return; }
+      const m = d.members.find(x=>x.id==id);
+      if (m) {
+        document.getElementById('issueMemberInfo').style.display='block';
+        document.getElementById('issueMemberInfo').innerHTML = `
+          <strong>${m.full_name}</strong> | Active borrows: <strong style="color:${m.active_borrows>=3?'var(--danger)':'var(--success)'};">${m.active_borrows}/3</strong> | Fine balance: <strong style="color:${m.fine_balance>0?'var(--danger)':'var(--success)'};">${formatCurrency(m.fine_balance)}</strong>`;
+      }
+    });
+  } catch(e) {}
+}
+
+async function loadBooksForSelect() {
+  try {
+    const d = await apiFetch('/owner/books');
+    const sel = document.getElementById('issueBook');
+    d.books.filter(b=>b.available_copies>0).forEach(b => { const o=document.createElement('option'); o.value=b.id; o.textContent=`${b.title} (${b.available_copies} available)`; sel.appendChild(o); });
+  } catch(e) {}
+}
+
+async function issueBook() {
+  const user_id=document.getElementById('issueMember').value;
+  const book_id=document.getElementById('issueBook').value;
+  const due_days=document.getElementById('issueDays').value;
+  if(!user_id||!book_id) return showToast('Please select member and book.','error');
+  const btn=document.getElementById('issueBtn'); btn.disabled=true; btn.textContent='Issuing...';
+  try {
+    const d = await apiFetch('/owner/issue',{method:'POST',body:JSON.stringify({user_id,book_id,due_days})});
+    showToast(d.message,'success');
+    document.getElementById('issueResult').innerHTML = `<div style="background:#d1fae5;border-radius:var(--radius);padding:1rem;"><strong>✅ Book Issued Successfully!</strong><br><span style="font-size:.87rem;">Due Date: <strong>${formatDate(d.due_date)}</strong> | Borrow ID: #${d.borrow_id}</span></div>`;
+    loadActiveBorrowsForReturn(); loadDashboard();
+  } catch(e) { showToast(e.message,'error'); document.getElementById('issueResult').innerHTML=`<div style="background:#fee2e2;border-radius:var(--radius);padding:.75rem;color:var(--danger);font-size:.87rem;">❌ ${e.message}</div>`; }
+  finally { btn.disabled=false; btn.textContent='📤 Issue Book'; }
+}
+
+/* ── RETURN ── */
+async function loadActiveBorrowsForReturn() {
+  try {
+    const d = await apiFetch('/owner/borrows?status=active');
+    const overdue = await apiFetch('/owner/borrows?status=overdue');
+    activeBorrowsCache = [...(d.borrows||[]), ...(overdue.borrows||[])];
+    const sel = document.getElementById('returnBorrow');
+    sel.innerHTML = '<option value="">-- Select Borrow --</option>';
+    activeBorrowsCache.forEach(b => {
+      const o=document.createElement('option');
+      o.value=b.id;
+      o.textContent=`#${b.id} — ${b.full_name} — "${b.title.substring(0,30)}" (Due: ${formatDate(b.due_date)})`;
+      sel.appendChild(o);
+    });
+  } catch(e) {}
+}
+
+function showReturnInfo() {
+  const id = document.getElementById('returnBorrow').value;
+  const info = document.getElementById('returnInfo');
+  if (!id) { info.classList.add('hidden'); return; }
+  const b = activeBorrowsCache.find(x=>x.id==id);
+  if (!b) return;
+  info.classList.remove('hidden');
+  const isOverdue = b.status==='overdue';
+  info.innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem;font-size:.85rem;">
+      <div><strong>Member:</strong> ${b.full_name}</div>
+      <div><strong>Book:</strong> ${b.title}</div>
+      <div><strong>Issued:</strong> ${formatDate(b.issue_date)}</div>
+      <div><strong>Due Date:</strong> <span style="color:${isOverdue?'var(--danger)':'var(--text)'};">${formatDate(b.due_date)}</span></div>
+      ${isOverdue ? `<div><strong>Overdue Days:</strong> <span style="color:var(--danger);font-weight:800;">${b.overdue_days} day(s)</span></div>
+      <div><strong>Fine:</strong> <span style="color:var(--danger);font-weight:800;font-size:1rem;">${formatCurrency(b.live_fine)}</span></div>` : '<div colspan="2" style="color:var(--success);font-weight:700;">✓ On time — No fine</div>'}
+    </div>`;
+}
+
+async function returnBook() {
+  const borrow_id=document.getElementById('returnBorrow').value;
+  const payment_method=document.getElementById('returnPayment').value;
+  if(!borrow_id) return showToast('Please select a borrow record.','error');
+  const btn=document.getElementById('returnBtn'); btn.disabled=true; btn.textContent='Processing...';
+  try {
+    const d = await apiFetch('/owner/return',{method:'POST',body:JSON.stringify({borrow_id,payment_method})});
+    showToast(d.message,'success');
+    document.getElementById('returnResult').innerHTML=`<div style="background:#d1fae5;border-radius:var(--radius);padding:1rem;"><strong>✅ Return Processed!</strong><br><span style="font-size:.87rem;">Fine collected: <strong>${formatCurrency(d.fine_collected)}</strong> | Overdue: ${d.overdue_days} day(s)</span></div>`;
+    document.getElementById('returnInfo').classList.add('hidden');
+    document.getElementById('returnBorrow').value='';
+    loadActiveBorrowsForReturn(); loadDashboard();
+  } catch(e) { showToast(e.message,'error'); }
+  finally { btn.disabled=false; btn.textContent='📥 Process Return'; }
+}
+
+/* ── ALL BORROWS ── */
+async function loadAllBorrows() {
+  const tbody=document.getElementById('allBorrowsBody');
+  tbody.innerHTML='<tr><td colspan="9" class="text-center"><div class="loading-center"><div class="spinner"></div></div></td></tr>';
+  const status=document.getElementById('borrowStatusFilter').value;
+  try {
+    const d = await apiFetch(`/owner/borrows?status=${status}`);
+    tbody.innerHTML = d.borrows.map(b=>`
+      <tr style="${b.status==='overdue'?'background:#fff5f5;':''}">
+        <td>#${b.id}</td>
+        <td><strong style="font-size:.85rem;">${b.full_name}</strong><br><span style="font-size:.75rem;color:var(--text-muted);">${b.email}</span></td>
+        <td style="font-size:.83rem;max-width:150px;">${b.title}</td>
+        <td style="font-size:.8rem;">${formatDate(b.issue_date)}</td>
+        <td style="font-size:.8rem;font-weight:700;color:${b.status==='overdue'?'var(--danger)':'var(--text)'};">${formatDate(b.due_date)}</td>
+        <td style="font-size:.8rem;color:var(--text-muted);">${b.return_date?formatDate(b.return_date):'—'}</td>
+        <td>${statusBadge(b.status)}</td>
+        <td style="font-weight:700;color:${b.live_fine>0?'var(--danger)':'var(--text-muted)'};">${b.live_fine>0?formatCurrency(b.live_fine):'—'}${b.overdue_days>0?`<div style="font-size:.72rem;color:var(--danger);">${b.overdue_days}d</div>`:''}</td>
+        <td>${b.status!=='returned'&&b.live_fine>0?`<button class="btn btn-warning btn-sm" onclick="showFineModal(${b.id},'${b.full_name}','${b.title.replace(/'/g,"\\'")}',${b.live_fine})">Fine</button>`:'—'}</td>
+      </tr>`).join('');
+  } catch(e) { tbody.innerHTML='<tr><td colspan="9" class="text-center text-muted">Failed to load.</td></tr>'; }
+}
+
+/* ── BOOKS ── */
+async function loadBooks() {
+  const tbody=document.getElementById('booksTableBody');
+  tbody.innerHTML='<tr><td colspan="10" class="text-center"><div class="loading-center"><div class="spinner"></div></div></td></tr>';
+  try {
+    const d = await apiFetch('/owner/books');
+    tbody.innerHTML = d.books.map(b=>`
+      <tr>
+        <td>${b.id}</td>
+        <td><img src="${b.cover_url||'https://via.placeholder.com/32x46/4a1c0a/fff?text=📚'}" style="width:32px;height:46px;object-fit:cover;border-radius:4px;" onerror="this.src='https://via.placeholder.com/32x46/4a1c0a/fff?text=📚'"></td>
+        <td><strong style="font-size:.85rem;">${b.title}</strong></td>
+        <td style="font-size:.82rem;">${b.author}</td>
+        <td><span class="book-genre">${b.genre||'—'}</span></td>
+        <td style="text-align:center;">${b.total_copies}</td>
+        <td style="text-align:center;font-weight:700;color:${b.available_copies>0?'var(--success)':'var(--danger)'};">${b.available_copies}</td>
+        <td style="font-size:.8rem;">${b.rack_location||'—'}</td>
+        <td style="color:var(--accent2);">${b.avg_rating>0?renderStars(b.avg_rating)+` ${parseFloat(b.avg_rating).toFixed(1)}`:'—'}</td>
+        <td style="white-space:nowrap;">
+          <button class="btn btn-warning btn-sm" style="margin-right:.3rem;" onclick="editBook(${b.id})">Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteBook(${b.id})">Del</button>
+        </td>
+      </tr>`).join('');
+  } catch(e) { tbody.innerHTML='<tr><td colspan="10" class="text-center text-muted">Failed to load.</td></tr>'; }
+}
+
+function openBookModal(book=null) {
+  document.getElementById('bookModal').classList.add('active');
+  document.getElementById('bookModalTitle').textContent = book?'Edit Book':'Add Book';
+  document.getElementById('b_status_wrap').style.display = book?'block':'none';
+  const fields=['b_id','b_title','b_author','b_isbn','b_genre','b_publisher','b_year','b_copies','b_pages','b_lang','b_rack','b_cover','b_desc'];
+  if(!book) { fields.forEach(f=>{ const el=document.getElementById(f); if(el) el.value=''; }); document.getElementById('b_copies').value=1; document.getElementById('b_lang').value='English'; }
+  else {
+    document.getElementById('b_id').value=book.id;
+    document.getElementById('b_title').value=book.title;
+    document.getElementById('b_author').value=book.author;
+    document.getElementById('b_isbn').value=book.isbn||'';
+    document.getElementById('b_genre').value=book.genre||'';
+    document.getElementById('b_publisher').value=book.publisher||'';
+    document.getElementById('b_year').value=book.publish_year||'';
+    document.getElementById('b_copies').value=book.total_copies;
+    document.getElementById('b_pages').value=book.pages||'';
+    document.getElementById('b_lang').value=book.language||'English';
+    document.getElementById('b_rack').value=book.rack_location||'';
+    document.getElementById('b_cover').value=book.cover_url||'';
+    document.getElementById('b_desc').value=book.description||'';
+    document.getElementById('b_status').value=book.status||'available';
+  }
+}
+function closeBookModal() { document.getElementById('bookModal').classList.remove('active'); }
+
+async function editBook(id) {
+  try { const d=await apiFetch('/owner/books'); const book=d.books.find(b=>b.id===id); if(book) openBookModal(book); } catch(e) {}
+}
+
+async function saveBook() {
+  const id=document.getElementById('b_id').value;
+  const payload={title:document.getElementById('b_title').value.trim(),author:document.getElementById('b_author').value.trim(),isbn:document.getElementById('b_isbn').value.trim(),genre:document.getElementById('b_genre').value.trim(),publisher:document.getElementById('b_publisher').value.trim(),publish_year:parseInt(document.getElementById('b_year').value)||null,total_copies:parseInt(document.getElementById('b_copies').value)||1,language:document.getElementById('b_lang').value,pages:parseInt(document.getElementById('b_pages').value)||null,rack_location:document.getElementById('b_rack').value.trim(),cover_url:document.getElementById('b_cover').value.trim(),description:document.getElementById('b_desc').value.trim(),status:document.getElementById('b_status').value||'available'};
+  if(!payload.title||!payload.author) return showToast('Title and author required.','error');
+  const btn=document.getElementById('bookSaveBtn'); btn.disabled=true; btn.textContent='Saving...';
+  try {
+    if(id) { await apiFetch(`/owner/books/${id}`,{method:'PUT',body:JSON.stringify(payload)}); showToast('Book updated!','success'); }
+    else { await apiFetch('/owner/books',{method:'POST',body:JSON.stringify(payload)}); showToast('Book added!','success'); }
+    closeBookModal(); loadBooks(); loadBooksForSelect();
+  } catch(e) { showToast(e.message,'error'); }
+  finally { btn.disabled=false; btn.textContent='Save Book'; }
+}
+
+async function deleteBook(id) {
+  if(!confirm('Delete this book? This cannot be undone.')) return;
+  try { await apiFetch(`/owner/books/${id}`,{method:'DELETE'}); showToast('Book deleted.','success'); loadBooks(); } catch(e) { showToast(e.message,'error'); }
+}
+
+/* ── MEMBERS ── */
+async function loadMembers() {
+  const tbody=document.getElementById('membersBody');
+  tbody.innerHTML='<tr><td colspan="10" class="text-center"><div class="loading-center"><div class="spinner"></div></div></td></tr>';
+  try {
+    const d=await apiFetch('/owner/members');
+    tbody.innerHTML=d.members.map(m=>`
+      <tr>
+        <td>${m.id}</td>
+        <td><strong style="font-size:.85rem;">${m.full_name}</strong></td>
+        <td style="font-size:.8rem;">${m.email}</td>
+        <td style="font-size:.8rem;">${m.phone||'—'}</td>
+        <td style="text-transform:capitalize;">${m.membership_type}</td>
+        <td style="font-size:.8rem;">${formatDate(m.membership_expiry)}</td>
+        <td style="text-align:center;font-weight:700;color:${m.active_borrows>0?'var(--accent)':'var(--text-muted)'};">${m.active_borrows}</td>
+        <td style="text-align:center;">${m.total_borrows}</td>
+        <td style="font-weight:700;color:${m.fine_balance>0?'var(--danger)':'var(--success)'};">${formatCurrency(m.fine_balance)}</td>
+        <td><button class="btn btn-primary btn-sm" onclick="notifyMember(${m.id},'${m.full_name}')">Notify</button></td>
+      </tr>`).join('');
+  } catch(e) { tbody.innerHTML='<tr><td colspan="10" class="text-center text-muted">Failed to load.</td></tr>'; }
+}
+
+async function notifyMember(id, name) {
+  const msg = prompt(`Send notification to ${name}:`);
+  if (!msg) return;
+  try { await apiFetch('/owner/notify',{method:'POST',body:JSON.stringify({user_id:id,title:'Message from Librarian',message:msg})}); showToast('Notification sent!','success'); } catch(e) { showToast(e.message,'error'); }
+}
+
+/* ── RESERVATIONS ── */
+async function loadReservations() {
+  const tbody=document.getElementById('reservationsBody');
+  tbody.innerHTML='<tr><td colspan="6" class="text-center"><div class="loading-center"><div class="spinner"></div></div></td></tr>';
+  try {
+    const d=await apiFetch('/owner/reservations');
+    tbody.innerHTML=d.reservations.length?d.reservations.map(r=>`
+      <tr>
+        <td>#${r.id}</td>
+        <td><strong style="font-size:.85rem;">${r.full_name}</strong><br><span style="font-size:.75rem;color:var(--text-muted);">${r.email}</span></td>
+        <td style="font-size:.83rem;">${r.title}</td>
+        <td style="font-size:.8rem;">${formatDate(r.reserved_at)}</td>
+        <td style="font-size:.8rem;font-weight:700;">${formatDate(r.expires_at)}</td>
+        <td>${statusBadge(r.status)}</td>
+      </tr>`).join('') : '<tr><td colspan="6" class="text-center text-muted">No active reservations.</td></tr>';
+  } catch(e) { tbody.innerHTML='<tr><td colspan="6" class="text-center text-muted">Failed.</td></tr>'; }
+}
+
+/* ── FINE MODAL ── */
+function showFineModal(borrowId, memberName, bookTitle, fineAmt) {
+  document.getElementById('fineModal').classList.add('active');
+  document.getElementById('fineBorrowId').value=borrowId;
+  document.getElementById('fineAmount').value=fineAmt;
+  document.getElementById('fineModalInfo').textContent=`${memberName} — "${bookTitle}" — Fine: ₹${fineAmt}`;
+}
+function closeFineModal() { document.getElementById('fineModal').classList.remove('active'); }
+async function collectFine() {
+  const borrow_id=document.getElementById('fineBorrowId').value;
+  const amount=parseFloat(document.getElementById('fineAmount').value);
+  const payment_method=document.getElementById('fineMethod').value;
+  if(!amount||amount<=0) return showToast('Enter valid amount.','error');
+  try {
+    await apiFetch('/owner/collect-fine',{method:'POST',body:JSON.stringify({borrow_id,amount,payment_method})});
+    showToast(`Fine of ₹${amount} collected!`,'success');
+    closeFineModal(); loadDashboard();
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+init();
+</script>
+</body>
+</html>
